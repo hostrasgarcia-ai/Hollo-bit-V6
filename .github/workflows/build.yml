@@ -1,0 +1,47 @@
+name: Compilar Hollow Bit V6
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: devkitpro/devkitarm
+    steps:
+      - name: Descargar mi proyecto
+        uses: actions/checkout@v4
+
+      - name: Descargar Butano
+        uses: actions/checkout@v4
+        with:
+          repository: GValiente/butano
+          path: butano
+
+      - name: Instalar Python
+        run: |
+          apt-get update
+          apt-get install -y python3 python-is-python3 || apt-get install -y python3
+
+      - name: Preparar proyecto
+        run: |
+          mkdir -p butano/Hollow_Bit_V6
+          cp -r butano/template/. butano/Hollow_Bit_V6/
+          rm -rf butano/Hollow_Bit_V6/src butano/Hollow_Bit_V6/graphics butano/Hollow_Bit_V6/audio
+          mkdir -p butano/Hollow_Bit_V6/src butano/Hollow_Bit_V6/graphics butano/Hollow_Bit_V6/audio
+          cp main.cpp butano/Hollow_Bit_V6/src/
+          cp *.bmp butano/Hollow_Bit_V6/graphics/
+          cp *.json butano/Hollow_Bit_V6/graphics/ 2>/dev/null || true
+          cp *.h butano/Hollow_Bit_V6/include/
+          for f in butano/Hollow_Bit_V6/graphics/z*_r*.bmp; do echo '{ "type": "regular_bg" }' > "${f%.bmp}.json"; done
+          cp *.wav butano/Hollow_Bit_V6/audio/
+          sed -i 's/^ROMTITLE.*/ROMTITLE := HOLLOWBIT V6/' butano/Hollow_Bit_V6/Makefile
+
+      - name: Compilar
+        run: make -j2 -C butano/Hollow_Bit_V6
+
+      - name: Guardar el .gba
+        uses: actions/upload-artifact@v4
+        with:
+          name: Hollow-Bit-V6
+          path: butano/Hollow_Bit_V6/*.gba
